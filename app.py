@@ -205,34 +205,12 @@ def transform_operations(
                                         }
                                     )
                                 
-                                # Add 3 labor codes with sequences 20, 30, 40
-                                # Try to find labor codes in columns: labour_code{i}, labour_code{i}_2, labour_code{i}_3
-                                # or similar patterns
-                                labour_codes = []
-                                labour_units_list = []
-                                
-                                # Try standard column first
-                                lab_code_1 = r.get(lab_col)
-                                if lab_code_1 and pd.notna(lab_code_1) and str(lab_code_1).strip() != "":
-                                    labour_codes.append(str(lab_code_1).strip())
-                                    labour_units_list.append(r.get(l_units_col))
-                                
-                                # Try alternative column names for additional labor codes
-                                for suffix in ["_2", "_3", "2", "3"]:
-                                    alt_lab_col = f"labour_code{i}{suffix}"
-                                    alt_lab_code = r.get(alt_lab_col)
-                                    if alt_lab_code and pd.notna(alt_lab_code) and str(alt_lab_code).strip() != "":
-                                        labour_codes.append(str(alt_lab_code).strip())
-                                        # Try to get units for this labor code, fallback to main l_units
-                                        alt_units_col = f"l_units{i}{suffix}"
-                                        alt_units = r.get(alt_units_col)
-                                        labour_units_list.append(alt_units if pd.notna(alt_units) else r.get(l_units_col))
-                                
-                                # If we have labor codes, add them with sequences 20, 30, 40
-                                for lab_idx, lab_code in enumerate(labour_codes[:3]):  # Limit to 3 labor codes
+                                # Add 3 hardcoded labor codes for SWLS
+                                labour_codes = ["LB-GRDTC00", "LB-AGRDTC0", "LB-WLDTC00"]
+                                lab_units = r.get(l_units_col) # Use the units from the first labour column
+
+                                for lab_idx, lab_code in enumerate(labour_codes):
                                     res_seq = 20 + lab_idx * resource_step
-                                    lab_units = labour_units_list[lab_idx] if lab_idx < len(labour_units_list) else r.get(l_units_col)
-                                    
                                     rows.append(
                                         {
                                             "Part Code": part_code,
