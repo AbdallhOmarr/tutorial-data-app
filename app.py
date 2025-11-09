@@ -103,7 +103,7 @@ def transform_operations(
     op_step: int = 10,
     resource_step: int = 10,
     resource_priority: Tuple[str, ...] = ("machine", "labour"),
-    sort_keys: Iterable[str] = ("Part Code", "Operation Sequence", "Resource Sequence"),
+    sort_keys: Iterable[str] = ("Part Code", "Operation Sequence", "Department Code", "Resource Sequence"),
     machine_blank_tokens: Tuple[str, ...] = ("-", ""),
 ) -> pd.DataFrame:
     """
@@ -171,7 +171,7 @@ def transform_operations(
                         final_wip = wip if pd.notna(wip) else None
                         
                         # Construct locator from final_wip
-                        if final_wip and pd.notna(final_wip):
+                        if pd.notna(final_wip):
                             locator = f"{final_wip}.Ground.."
                         else:
                             locator = None
@@ -196,6 +196,7 @@ def transform_operations(
                                             "Locator": locator,
                                             "Operation Sequence": op_seq,
                                             "Operation Code": op_code,
+                                            "Department Code": "",
                                             "batch_size": "",
                                             "Effective Date": "",
                                             "Resource Sequence": 10,
@@ -219,6 +220,7 @@ def transform_operations(
                                             "Locator": locator,
                                             "Operation Sequence": op_seq,
                                             "Operation Code": op_code,
+                                            "Department Code": "",
                                             "batch_size": "",
                                             "Effective Date": "",
                                             "Resource Sequence": res_seq,
@@ -274,6 +276,7 @@ def transform_operations(
                                             "Locator": locator,
                                             "Operation Sequence": op_seq,
                                             "Operation Code": op_code,
+                                            "Department Code": "",
                                             "batch_size": "",
                                             "Effective Date": "",
                                             "Resource Sequence": res_seq,
@@ -298,7 +301,7 @@ def transform_operations(
     if not rows:
         return pd.DataFrame(columns=[
             "Part Code", "Alternate", "WIP", "Locator", "Operation Sequence",
-            "Operation Code", "batch_size", "Effective Date",
+            "Operation Code", "Department Code", "batch_size", "Effective Date",
             "Resource Sequence", "Resource Code", "Inverse", "Assigned Units"
         ])
     
@@ -319,6 +322,7 @@ def format_excel_output(
     table_name: str = "data",
     table_style: str = "TableStyleLight8",
     int_col: str = "Part Code",
+    dept_col: str = "Department Code",
     float_col: str = "Inverse",
 ):
     """
@@ -436,6 +440,22 @@ def format_excel_output(
                                 cell.number_format = "0.00"
                 except Exception:
                     pass  # Continue if float formatting fails
+
+            # Format department code column (placeholder for future formatting)
+            if dept_col in col_map:
+                try:
+                    col_letter = col_map[dept_col]
+                    for row in ws.iter_rows(
+                        min_row=2,
+                        min_col=ws[col_letter + "1"].column,
+                        max_col=ws[col_letter + "1"].column,
+                    ):
+                        for cell in row:
+                            if cell.value is not None:
+                                # No special formatting needed for now
+                                pass
+                except Exception:
+                    pass  # Continue if department code formatting fails
 
             # Auto-adjust column widths
             try:
@@ -621,7 +641,7 @@ else:
             
             try:
                 summary_df = pd.DataFrame(summary_data)
-                st.dataframe(summary_df, use_container_width=True)
+                st.dataframe(summary_df, width='stretch')
                 st.metric("Total Rows", total_rows)
             except Exception as e:
                 st.error(f"Failed to display summary: {e}")
@@ -635,7 +655,7 @@ else:
                     if df is not None and isinstance(df, pd.DataFrame) and idx < len(tabs):
                         try:
                             with tabs[idx]:
-                                st.dataframe(df, use_container_width=True, height=400)
+                                st.dataframe(df, width='stretch', height=400)
                         
                                 # Download button for individual sheet (formatted)
                                 try:
@@ -651,7 +671,7 @@ else:
                                             f.write(output_buffer.getvalue())
                                         
                                         try:
-                                            format_excel_output(temp_path)
+                                            format_excel_output(temp_path, dept_col="Department Code")
                                             with open(temp_path, "rb") as f:
                                                 formatted_data = f.read()
                                             
@@ -708,7 +728,7 @@ else:
                             f.write(output_buffer.getvalue())
                         
                         try:
-                            format_excel_output(temp_path)
+                            format_excel_output(temp_path, dept_col="Department Code")
                             with open(temp_path, "rb") as f:
                                 formatted_data = f.read()
                             
